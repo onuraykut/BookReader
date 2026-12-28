@@ -1,6 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ─── General / Common ─────────────────────────────────────────────── -->
+    <string name="ok">OK</string>
+    <string name="cancel">Annulla</string>
+    <string name="save">Salva</string>
+    <string name="delete">Elimina</string>
+    <string name="close">Chiudi</string>
+    <string name="back">Indietro</string>
+    <string name="loading">Caricamento…</string>
+    <string name="search">Cerca</string>
+    <string name="settings">Impostazioni</string>
+    <string name="error">Errore</string>
+    <string name="retry">Riprova</string>
+
+    <!-- ─── Reader (EPUB) ────────────────────────────────────────────────── -->
+    <string name="reader_chapter_format">Capitolo %1$d / %2$d</string>
+    <string name="reader_page_format">Pagina %1$d / %2$d</string>
+    <string name="reader_indexing_format">Indicizzazione… %1$d%%</string>
+    <string name="reader_previous_chapter">Capitolo precedente</string>
+    <string name="reader_next_chapter">Capitolo successivo</string>
+    <string name="reader_bookmark_add">Aggiungi segnalibro</string>
+    <string name="reader_bookmark_remove">Rimuovi segnalibro</string>
+    <string name="reader_table_of_contents">Indice</string>
+    <string name="reader_notes">Note</string>
+    <string name="reader_listen">Leggi ad alta voce</string>
+    <string name="reader_tts_now_playing">Lettura ad alta voce</string>
+
+    <!-- ─── Reader Dialogs / Sheets ──────────────────────────────────────── -->
+    <string name="dialog_go_to_chapter">Vai al capitolo</string>
+    <string name="dialog_go_to_page">Vai alla pagina</string>
+    <string name="dialog_chapter_label">Numero del capitolo</string>
+    <string name="dialog_page_label">Numero di pagina</string>
+    <string name="dialog_go">Vai</string>
+
+    <string name="toc_title">Indice</string>
+    <string name="toc_empty">Nessun indice trovato</string>
+
+    <string name="search_in_book">Cerca nel libro</string>
+    <string name="search_placeholder">Testo da cercare…</string>
+    <string name="search_no_results">Nessun risultato</string>
+    <string name="search_result_format">%1$d / %2$d</string>
+
+    <string name="dictionary_definition">Definizione</string>
+    <string name="dictionary_translation">Traduzione</string>
+    <string name="dictionary_loading">Ricerca in corso…</string>
+    <string name="dictionary_not_found">Definizione non trovata</string>
+    <string name="dictionary_translation_failed">Traduzione non riuscita</string>
+    <string name="dictionary_no_internet">Nessuna connessione a Internet</string>
+
+    <string name="highlight_add">Evidenzia</string>
+    <string name="highlight_note_add">Aggiungi nota</string>
+    <string name="highlight_definition">Mostra definizione</string>
     <string name="quote_save">Salva come citazione</string>
     <string name="quote_saved">Citazione salvata</string>
     <string name="quote_save_failed">Impossibile salvare la citazione</string>
+    <string name="highlight_note_title">Aggiungi nota</string>
+    <string name="highlight_note_placeholder">Nota (facoltativa)</string>
+    <string name="highlight_selected_text">Testo selezionato</string>
+
+    <!-- ─── TTS ──────────────────────────────────────────────────────────── -->
+    <string name="tts_play">Riproduci</string>
+    <string name="tts_pause">Pausa</string>
+    <string name="tts_stop">Interrompi</string>
+    <string name="tts_previous">Frase precedente</string>
+    <string name="tts_next">Frase successiva</string>
+    <string name="tts_speed">Velocità</string>
+    <string name="tts_language">Lingua</string>
+    <string name="tts_sentence_format">%1$d / %2$d</string>
+
+    <!-- ─── PDF Reader ───────────────────────────────────────────────────── -->
+    <string name="pdf_document">Documento PDF</string>
+    <string name="pdf_page_format">Pagina %1$d</string>
+    <string name="pdf_open_failed">Impossibile aprire il PDF</string>
+    <string name="pdf_unknown_document">Documento</string>
+
+    <!-- ─── Settings ─────────────────────────────────────────────────────── -->
+    <string name="settings_title">Impostazioni di lettura</string>
+    <string name="settings_theme_mode">Modalità tema</string>
+    <string name="settings_theme_day">Giorno</string>
+    <string name="settings_theme_night">Notte</string>
+    <string name="settings_theme_auto">Automatico</string>
+    <string name="settings_night_start">Inizio modalità notte: %1$s</string>
+    <string name="settings_night_end">Fine modalità notte: %1$s</string>
+    <string name="settings_day_theme">Tema diurno</string>
+    <string name="settings_night_theme">Tema notturno</string>
+    <string name="theme_day_white">Bianco</string>
+    <string name="theme_day_cream">Crema</string>
+    <string name="theme_day_light_blue">Azzurro</string>
+    <string name="theme_night_black">Nero</string>
+    <string name="theme_night_dark_gray">Grigio scuro</string>
+    <string name="theme_night_sepia">Seppia</string>
+    <string name="settings_font_family">Carattere</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_sans_serif">Sans-serif</string>
+    <string name="font_monospace">Monospazio</string>
+    <string name="font_cursive">Corsivo</string>
+    <string name="font_system">Sistema</string>
+    <string name="settings_font_size">Dimensione carattere: %1$dpt</string>
+    <string name="settings_line_height">Interlinea: %1$s</string>
+    <string name="settings_margin">Margine: %1$ddp</string>
+    <string name="settings_scroll_mode">Modalità di scorrimento</string>
+    <string name="scroll_mode_vertical">Scorrimento verticale</string>
+    <string name="scroll_mode_paginated">Sfoglia pagine</string>
+    <string name="settings_keep_screen_on">Mantieni lo schermo acceso durante la lettura</string>
+
+    <!-- ─── Highlight Colors ─────────────────────────────────────────────── -->
+    <string name="color_yellow">Giallo</string>
+    <string name="color_green">Verde</string>
+    <string name="color_blue">Blu</string>
+    <string name="color_red">Rosso</string>
+    <string name="color_orange">Arancione</string>
+
+    <!-- ─── Library ──────────────────────────────────────────────────────── -->
+    <string name="library_title">Libreria</string>
+    <string name="library_search_placeholder">Cerca libri…</string>
+    <string name="library_tab_all">Tutti</string>
+    <string name="library_tab_recent">Recenti</string>
+    <string name="library_tab_favorites">Preferiti</string>
+    <string name="library_empty_all">Nessun libro aggiunto</string>
+    <string name="library_empty_recent">Non hai ancora letto nulla</string>
+    <string name="library_empty_favorites">Nessun libro preferito</string>
+    <string name="library_add_book">Aggiungi libro</string>
+    <string name="library_scan_folder">Scansiona cartella</string>
+    <string name="library_change_view">Cambia visualizzazione</string>
+    <string name="library_favorite">Preferito</string>
+    <string name="library_delete_confirm">Vuoi davvero eliminare questo libro?</string>
+
+    <!-- ─── Import / Errors ──────────────────────────────────────────────── -->
+    <string name="import_failed">Impossibile caricare il file: %1$s</string>
+    <string name="import_folder_failed">Impossibile scansionare la cartella: %1$s</string>
+    <string name="import_no_files_in_folder">Nessun EPUB/PDF nella cartella</string>
+    <string name="import_all_already_added">Tutti i libri sono già nella tua libreria</string>
+    <string name="import_added_count">%1$d file aggiunti</string>
+    <string name="import_partial_success">%1$d aggiunti, %2$d non riusciti</string>
+    <string name="error_invalid_book">Libro non valido</string>
+    <string name="error_epub_open">Impossibile aprire l\'EPUB</string>
+    <string name="error_unknown_book">Libro sconosciuto</string>
+    <string name="error_unknown_author">Autore sconosciuto</string>
+    <string name="error_unknown_title">Titolo sconosciuto</string>
+
+    <!-- ─── Notes ────────────────────────────────────────────────────────── -->
+    <string name="notes_title">Note ed evidenziazioni</string>
+    <string name="notes_empty">Ancora nessuna nota o evidenziazione</string>
+    <string name="notes_delete">Elimina nota</string>
+    <string name="notes_edit">Modifica nota</string>
+
+    <!-- ─── Reading time / Stats ─────────────────────────────────────────── -->
+    <string name="reading_time_format">%1$d min</string>
+    <string name="chapter_format">Capitolo %1$d</string>
+
+    <!-- ─── Onboarding ────────────────────────────────────────────────────── -->
+    <string name="onboarding_skip">Salta</string>
+    <string name="onboarding_next">Avanti</string>
+    <string name="onboarding_get_started">Inizia</string>
+    <string name="onboarding_page1_title">Benvenuto in Lumen</string>
+    <string name="onboarding_page1_desc">Leggi tutti i tuoi e-book in un unico posto. Goditi un\'esperienza di lettura completa con il supporto EPUB e PDF.</string>
+    <string name="onboarding_page2_title">Lettura EPUB</string>
+    <string name="onboarding_page2_desc">Personalizza dimensione, carattere e tema. Evidenzia passaggi e prendi appunti mentre leggi.</string>
+    <string name="onboarding_page3_title">Supporto PDF</string>
+    <string name="onboarding_page3_desc">Apri documenti PDF, ingrandisci con due dita e scorri per voltare pagina senza fatica.</string>
+    <string name="onboarding_page4_title">Lettura ad alta voce</string>
+    <string name="onboarding_page4_desc">Ascolta i tuoi libri con la sintesi vocale. Funziona anche con Android Auto mentre guidi.</string>
+
+    <!-- ─── Empty state ────────────────────────────────────────────────────── -->
+    <string name="library_empty_all_title">La tua libreria è vuota</string>
+    <string name="library_empty_all_desc">Aggiungi il tuo primo libro per iniziare a leggere. Sono supportati i formati EPUB e PDF.</string>
+    <string name="library_empty_recent_title">Non hai ancora letto nulla</string>
+    <string name="library_empty_recent_desc">I libri che apri appariranno qui.</string>
+    <string name="library_empty_favorites_title">Nessun libro preferito</string>
+    <string name="library_empty_favorites_desc">Tocca l\'icona del cuore su un libro per aggiungerlo ai preferiti.</string>
+
+    <!-- ─── Car / Auto ───────────────────────────────────────────────────── -->
+    <string name="car_library">Libreria</string>
+    <string name="car_library_empty">La tua libreria è vuota. Aggiungi libri dall\'app sul telefono.</string>
+    <string name="car_chapters_count">%1$d capitoli</string>
+    <string name="car_progress_format">%1$d%% letto</string>
+    <string name="car_now_playing">In riproduzione</string>
 </resources>
