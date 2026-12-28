@@ -24,6 +24,7 @@ import com.kryptow.epub.reader.bookreader.domain.model.ReadingPreferences
 private const val MENU_HIGHLIGHT = 9001
 private const val MENU_NOTE = 9002
 private const val MENU_DEFINITION = 9003
+private const val MENU_QUOTE = 9004
 
 /**
  * Sayfa bazlı (CSS multi-column) EPUB WebView.
@@ -53,6 +54,8 @@ fun PaginatedEpubWebView(
     onWordTapped: (word: String) -> Unit = {},
     onTextSelected: (text: String) -> Unit = {},
     onAddNote: (text: String) -> Unit = {},
+    /** `null` ise "Alıntı Olarak Kaydet" menüde görünmez. */
+    onSaveQuote: ((text: String) -> Unit)? = null,
     onMiddleTap: () -> Unit = {},
     onSearchResultCount: (total: Int, current: Int) -> Unit = { _, _ -> },
     onWebViewReady: (WebView) -> Unit = {},
@@ -64,6 +67,7 @@ fun PaginatedEpubWebView(
     val wordTapped = rememberUpdatedState(onWordTapped)
     val textSelected = rememberUpdatedState(onTextSelected)
     val addNote = rememberUpdatedState(onAddNote)
+    val saveQuoteCb = rememberUpdatedState(onSaveQuote)
     val middleTap = rememberUpdatedState(onMiddleTap)
     val searchResultCount = rememberUpdatedState(onSearchResultCount)
     val highlightsState = rememberUpdatedState(highlights)
@@ -168,6 +172,10 @@ fun PaginatedEpubWebView(
                                     ?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
                                 menu?.add(Menu.NONE, MENU_NOTE, Menu.NONE, ctx.getString(R.string.highlight_note_add))
                                     ?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                                if (saveQuoteCb.value != null) {
+                                    menu?.add(Menu.NONE, MENU_QUOTE, Menu.NONE, ctx.getString(R.string.quote_save))
+                                        ?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                                }
                                 return result
                             }
 
@@ -190,6 +198,14 @@ fun PaginatedEpubWebView(
                                             val text = raw?.removeSurrounding("\"")
                                                 ?.replace("\\n", " ")?.trim() ?: ""
                                             if (text.isNotBlank()) textSelected.value(text)
+                                            mode?.finish()
+                                        }
+                                        return true
+                                    }
+                                    MENU_QUOTE -> {
+                                        evaluateJavascript("window.getSelection().toString()") { raw ->
+                                            val text = decodeSelectionText(raw)
+                                            if (text.isNotBlank()) saveQuoteCb.value?.invoke(text)
                                             mode?.finish()
                                         }
                                         return true

@@ -51,6 +51,9 @@
     <string name="highlight_add">Highlight</string>
     <string name="highlight_note_add">Add Note</string>
     <string name="highlight_definition">Show Definition</string>
+    <string name="quote_save">Save as Quote</string>
+    <string name="quote_saved">Quote saved</string>
+    <string name="quote_save_failed">Could not save the quote</string>
     <string name="highlight_note_title">Add Note</string>
     <string name="highlight_note_placeholder">Note (optional)</string>
     <string name="highlight_selected_text">Selected text</string>

@@ -26,6 +26,7 @@ import com.kryptow.epub.reader.bookreader.domain.model.ReadingPreferences
 private const val MENU_HIGHLIGHT = 9001
 private const val MENU_NOTE = 9002
 private const val MENU_DEFINITION = 9003
+private const val MENU_QUOTE = 9004
 
 /**
  * EPUB bölüm içeriğini dikey kaydırma modunda WebView'de gösterir.
@@ -56,6 +57,8 @@ fun EpubContentWebView(
     onWordTapped: (word: String) -> Unit = {},
     onTextSelected: (text: String) -> Unit = {},
     onAddNote: (text: String) -> Unit = {},
+    /** `null` ise "Alıntı Olarak Kaydet" menüde görünmez. */
+    onSaveQuote: ((text: String) -> Unit)? = null,
     onMiddleTap: () -> Unit = {},
     onScrollOffsetConsumed: () -> Unit = {},
     onSearchResultCount: (total: Int, current: Int) -> Unit = { _, _ -> },
@@ -68,6 +71,7 @@ fun EpubContentWebView(
     val wordTappedCb = rememberUpdatedState(onWordTapped)
     val textSelectedCb = rememberUpdatedState(onTextSelected)
     val addNoteCb = rememberUpdatedState(onAddNote)
+    val saveQuoteCb = rememberUpdatedState(onSaveQuote)
     val middleTapCb = rememberUpdatedState(onMiddleTap)
     val swipeBeyondEndCb = rememberUpdatedState(onSwipeBeyondEnd)
     val swipeBeyondStartCb = rememberUpdatedState(onSwipeBeyondStart)
@@ -152,6 +156,10 @@ fun EpubContentWebView(
                                     ?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
                                 menu?.add(Menu.NONE, MENU_NOTE, Menu.NONE, ctx.getString(R.string.highlight_note_add))
                                     ?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                                if (saveQuoteCb.value != null) {
+                                    menu?.add(Menu.NONE, MENU_QUOTE, Menu.NONE, ctx.getString(R.string.quote_save))
+                                        ?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                                }
                                 return result
                             }
 
@@ -174,6 +182,14 @@ fun EpubContentWebView(
                                             val text = raw?.removeSurrounding("\"")
                                                 ?.replace("\\n", " ")?.trim() ?: ""
                                             if (text.isNotBlank()) textSelectedCb.value(text)
+                                            mode?.finish()
+                                        }
+                                        return true
+                                    }
+                                    MENU_QUOTE -> {
+                                        evaluateJavascript("window.getSelection().toString()") { raw ->
+                                            val text = decodeSelectionText(raw)
+                                            if (text.isNotBlank()) saveQuoteCb.value?.invoke(text)
                                             mode?.finish()
                                         }
                                         return true
@@ -270,6 +286,17 @@ fun EpubContentWebView(
 }
 
 // ─── JSON yardımcısı ─────────────────────────────────────────────────────────
+
+/**
+ * `evaluateJavascript("window.getSelection().toString()")` sonucunu (JSON string) çözer:
+ * kaçışlar (`\"`, `\uXXXX`) açılır, satır sonları ve fazla boşluk tek boşluğa iner.
+ */
+internal fun decodeSelectionText(raw: String?): String {
+    if (raw.isNullOrBlank() || raw == "null") return ""
+    val decoded = runCatching { org.json.JSONTokener(raw).nextValue() as? String }.getOrNull()
+        ?: raw.removeSurrounding("\"")
+    return decoded.replace(Regex("\\s+"), " ").trim()
+}
 
 internal fun buildHighlightsJson(highlights: List<Highlight>): String {
     if (highlights.isEmpty()) return "[]"

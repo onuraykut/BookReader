@@ -102,6 +102,8 @@ fun ReaderScreen(
     initialScrollOffset: Int = 0,
     /** Eski okuyucudan miras kalan tek-int sayfa numarası (>0 → migration). */
     legacyPageNumber: Int = -1,
+    /** Host bir alıntı dinleyicisi verdiyse seçim menüsündeki "Alıntı Olarak Kaydet". */
+    onSaveQuote: ((text: String) -> Unit)? = null,
     viewModel: ReaderViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -322,6 +324,7 @@ fun ReaderScreen(
                                 onAddNote = { text ->
                                     pendingNoteText = text
                                 },
+                                onSaveQuote = onSaveQuote,
                                 onMiddleTap = onMiddleTap,
                                 onScrollOffsetConsumed = { viewModel.consumeInitialScrollOffset() },
                                 onSearchResultCount = { total, current ->
@@ -364,6 +367,7 @@ fun ReaderScreen(
                                     onAddNote = { text ->
                                         pendingNoteText = text
                                     },
+                                    onSaveQuote = onSaveQuote,
                                     onMiddleTap = onMiddleTap,
                                     onSearchResultCount = { total, current ->
                                         viewModel.onSearchMatchResult(total, current)

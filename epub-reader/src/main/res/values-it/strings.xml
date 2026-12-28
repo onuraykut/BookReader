@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quote_save">Salva come citazione</string>
+    <string name="quote_saved">Citazione salvata</string>
+    <string name="quote_save_failed">Impossibile salvare la citazione</string>
+</resources>

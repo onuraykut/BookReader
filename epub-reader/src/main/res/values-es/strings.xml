@@ -51,6 +51,9 @@
     <string name="highlight_add">Resaltar</string>
     <string name="highlight_note_add">Añadir nota</string>
     <string name="highlight_definition">Mostrar definición</string>
+    <string name="quote_save">Guardar como cita</string>
+    <string name="quote_saved">Cita guardada</string>
+    <string name="quote_save_failed">No se pudo guardar la cita</string>
     <string name="highlight_note_title">Añadir nota</string>
     <string name="highlight_note_placeholder">Nota (opcional)</string>
     <string name="highlight_selected_text">Texto seleccionado</string>

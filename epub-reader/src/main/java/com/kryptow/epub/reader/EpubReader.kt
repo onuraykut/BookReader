@@ -63,6 +63,21 @@ object EpubReader {
 
     private var initialized = false
 
+    @Volatile
+    private var quoteListener: QuoteListener? = null
+
+    /**
+     * Seçim menüsüne "Alıntı Olarak Kaydet" ekler; seçilen metin bu dinleyiciye gider.
+     * `null` verilirse menü öğesi gösterilmez (varsayılan). Genelde `Application.onCreate` içinde bir kez.
+     * Yerel vurgular bundan etkilenmez.
+     */
+    @JvmStatic
+    fun setQuoteListener(listener: QuoteListener?) {
+        quoteListener = listener
+    }
+
+    internal fun quoteListener(): QuoteListener? = quoteListener
+
     /**
      * Java / Koin kullanmayan uygulamalar için basit başlatma metodu.
      * Uygulama başlangıcında bir kez çağrılmalıdır.
@@ -131,6 +146,9 @@ object EpubReader {
      *                            piksel tahmini ile (bkz.
      *                            [com.kryptow.epub.reader.bookreader.ui.screen.reader.ESTIMATED_PIXELS_PER_LEGACY_PAGE]),
      *                            sayfa modunda doğrudan sayfa indeksi olarak.
+     * @param hostBookId          Opsiyonel: host uygulamanın kitap kimliği — [EpubQuote.hostBookId] olarak döner.
+     * @param hostBookTitle       Opsiyonel: alıntıda kullanılacak başlık (yoksa EPUB başlığı).
+     * @param hostBookAuthor      Opsiyonel: alıntıda kullanılacak yazar (yoksa EPUB yazarı).
      *
      * Örnek (Kotlin):
      * ```kotlin
@@ -155,6 +173,9 @@ object EpubReader {
         initialChapter: Int = 0,
         initialScrollOffset: Int = 0,
         legacyPageNumber: Int = -1,
+        hostBookId: String? = null,
+        hostBookTitle: String? = null,
+        hostBookAuthor: String? = null,
     ) {
         openUri(
             context = context,
@@ -162,6 +183,9 @@ object EpubReader {
             initialChapter = initialChapter,
             initialScrollOffset = initialScrollOffset,
             legacyPageNumber = legacyPageNumber,
+            hostBookId = hostBookId,
+            hostBookTitle = hostBookTitle,
+            hostBookAuthor = hostBookAuthor,
         )
     }
 
@@ -192,6 +216,9 @@ object EpubReader {
         initialChapter: Int = 0,
         initialScrollOffset: Int = 0,
         legacyPageNumber: Int = -1,
+        hostBookId: String? = null,
+        hostBookTitle: String? = null,
+        hostBookAuthor: String? = null,
     ) {
         context.startActivity(
             Intent(context, EpubReaderActivity::class.java).apply {
@@ -199,6 +226,9 @@ object EpubReader {
                 if (initialChapter > 0) putExtra(EpubReaderActivity.EXTRA_INITIAL_CHAPTER, initialChapter)
                 if (initialScrollOffset > 0) putExtra(EpubReaderActivity.EXTRA_INITIAL_SCROLL_OFFSET, initialScrollOffset)
                 if (legacyPageNumber > 0) putExtra(EpubReaderActivity.EXTRA_LEGACY_PAGE_NUMBER, legacyPageNumber)
+                hostBookId?.let { putExtra(EpubReaderActivity.EXTRA_HOST_BOOK_ID, it) }
+                hostBookTitle?.let { putExtra(EpubReaderActivity.EXTRA_HOST_BOOK_TITLE, it) }
+                hostBookAuthor?.let { putExtra(EpubReaderActivity.EXTRA_HOST_BOOK_AUTHOR, it) }
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             },
         )

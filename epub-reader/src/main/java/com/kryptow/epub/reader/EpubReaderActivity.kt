@@ -55,6 +55,11 @@ class EpubReaderActivity : ComponentActivity() {
     private var initialScrollOffset: Int = 0
     private var legacyPageNumber: Int = -1
 
+    // Host uygulamanın alıntı için verdiği kitap bilgisi (EpubReader.openFile/openUri).
+    private var hostBookId: String? = null
+    private var hostBookTitle: String? = null
+    private var hostBookAuthor: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -67,6 +72,9 @@ class EpubReaderActivity : ComponentActivity() {
         initialChapter = intent.getIntExtra(EXTRA_INITIAL_CHAPTER, 0)
         initialScrollOffset = intent.getIntExtra(EXTRA_INITIAL_SCROLL_OFFSET, 0)
         legacyPageNumber = intent.getIntExtra(EXTRA_LEGACY_PAGE_NUMBER, -1)
+        hostBookId = intent.getStringExtra(EXTRA_HOST_BOOK_ID)
+        hostBookTitle = intent.getStringExtra(EXTRA_HOST_BOOK_TITLE)
+        hostBookAuthor = intent.getStringExtra(EXTRA_HOST_BOOK_AUTHOR)
 
         when {
             bookId != -1L -> showReader(bookId)
@@ -158,7 +166,48 @@ class EpubReaderActivity : ComponentActivity() {
                         initialChapter = initialChapter,
                         initialScrollOffset = initialScrollOffset,
                         legacyPageNumber = legacyPageNumber,
+                        onSaveQuote = if (EpubReader.quoteListener() != null) {
+                            { text -> saveQuote(bookId, text) }
+                        } else {
+                            null
+                        },
                     )
+                }
+            }
+        }
+    }
+
+    // ─── Alıntı (host uygulamaya iletilir) ────────────────────────────────────
+
+    private fun saveQuote(bookId: Long, text: String) {
+        val listener = EpubReader.quoteListener() ?: return
+        lifecycleScope.launch {
+            val book = if (hostBookTitle == null || hostBookAuthor == null) {
+                withContext(Dispatchers.IO) { bookRepository.getBookById(bookId) }
+            } else {
+                null
+            }
+            val quote = EpubQuote(
+                text = text,
+                hostBookId = hostBookId,
+                bookTitle = hostBookTitle ?: book?.title.orEmpty(),
+                author = hostBookAuthor ?: book?.author.orEmpty(),
+            )
+            val appContext = applicationContext
+            val delivered = java.util.concurrent.atomic.AtomicBoolean(false)
+            try {
+                listener.onSaveQuote(quote) { success, message ->
+                    if (!delivered.compareAndSet(false, true)) return@onSaveQuote
+                    val shown = message ?: appContext.getString(
+                        if (success) R.string.quote_saved else R.string.quote_save_failed,
+                    )
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        Toast.makeText(appContext, shown, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                if (delivered.compareAndSet(false, true)) {
+                    Toast.makeText(appContext, appContext.getString(R.string.quote_save_failed), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -182,6 +231,11 @@ class EpubReaderActivity : ComponentActivity() {
          * Sadece kullanıcının yeni okuyucuda kaydedilmiş pozisyonu yoksa uygulanır.
          */
         const val EXTRA_LEGACY_PAGE_NUMBER = "epub_reader_legacy_page_number"
+
+        /** Host uygulamanın kitap kimliği / başlığı / yazarı — alıntı dinleyicisine aynen döner. */
+        const val EXTRA_HOST_BOOK_ID = "epub_reader_host_book_id"
+        const val EXTRA_HOST_BOOK_TITLE = "epub_reader_host_book_title"
+        const val EXTRA_HOST_BOOK_AUTHOR = "epub_reader_host_book_author"
     }
 }
 

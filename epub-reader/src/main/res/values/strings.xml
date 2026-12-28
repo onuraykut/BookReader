@@ -51,6 +51,9 @@
     <string name="highlight_add">Vurgula</string>
     <string name="highlight_note_add">Not Ekle</string>
     <string name="highlight_definition">Tanım Göster</string>
+    <string name="quote_save">Alıntı Olarak Kaydet</string>
+    <string name="quote_saved">Alıntı kaydedildi</string>
+    <string name="quote_save_failed">Alıntı kaydedilemedi</string>
     <string name="highlight_note_title">Not Ekle</string>
     <string name="highlight_note_placeholder">Not (isteğe bağlı)</string>
     <string name="highlight_selected_text">Seçilen metin</string>
