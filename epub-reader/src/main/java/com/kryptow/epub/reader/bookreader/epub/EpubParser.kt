@@ -2,7 +2,6 @@ package com.kryptow.epub.reader.bookreader.epub
 
 import android.content.Context
 import android.net.Uri
-import android.util.Base64
 import com.kryptow.epub.reader.R
 import com.kryptow.epub.reader.bookreader.epub.model.EpubBook
 import com.kryptow.epub.reader.bookreader.epub.model.EpubChapter
@@ -66,7 +65,11 @@ class EpubParser(private val context: Context) {
      * Zip girdilerini okur; [accept] false dönen girdiler belleğe alınmaz.
      * Zip bombası / aşırı büyük kitaplara karşı toplam boyut sınırı uygulanır.
      */
-    private fun readEntries(uri: Uri, accept: (String) -> Boolean): Map<String, ByteArray> {
+    private fun readEntries(
+        uri: Uri,
+        onName: (String) -> Unit = {},
+        accept: (String) -> Boolean,
+    ): Map<String, ByteArray> {
         val entries = HashMap<String, ByteArray>()
         var total = 0L
         val stream = context.contentResolver.openInputStream(uri)
@@ -76,6 +79,7 @@ class EpubParser(private val context: Context) {
                 var entry = zip.nextEntry
                 while (entry != null) {
                     val name = entry.name
+                    if (!entry.isDirectory) onName(name)
                     if (!entry.isDirectory && accept(name)) {
                         val bytes = zip.readBytes()
                         if (bytes.size <= MAX_ENTRY_BYTES) {
@@ -95,8 +99,11 @@ class EpubParser(private val context: Context) {
     }
 
     private fun parseInternal(uri: Uri): EpubBook {
-        // Ses / video / font / script gibi okuyucunun kullanmadığı dosyalar belleğe alınmaz
-        val entries = readEntries(uri) { name -> isUsefulEntry(name) }
+        // Görseller, ses / video / font / script belleğe alınmaz; görseller [EpubImages]
+        // üzerinden WebView istedikçe okunur
+        val entryNames = mutableListOf<String>()
+        val entries = readEntries(uri, onName = { entryNames += it }) { name -> isUsefulEntry(name) }
+        val images = ImageResolver(EpubImages.register(uri), entryNames)
 
         val opfPath = findOpfPath(entries)
         val opfDir = opfPath.substringBeforeLast("/", "")
@@ -114,7 +121,6 @@ class EpubParser(private val context: Context) {
         val spineIds = buildSpineOrder(root.getElementsByTagName("itemref"))
 
         val tocTitles = extractTocTitles(entries, manifest, opfDir)
-        val coverImageBytes = findCoverImage(entries, manifest, root)
 
         val chapters = spineIds.mapIndexedNotNull { index, idRef ->
             val href = manifest[idRef] ?: return@mapIndexedNotNull null
@@ -124,7 +130,7 @@ class EpubParser(private val context: Context) {
             EpubChapter(
                 index = index,
                 title = tocTitles[href] ?: tocTitles[idRef] ?: context.getString(R.string.chapter_format, index + 1),
-                content = inlineImages(stripToBodyContent(rawHtml), chapterDir, entries),
+                content = linkImages(stripToBodyContent(rawHtml), chapterDir, images),
                 href = href,
             )
         }
@@ -132,7 +138,6 @@ class EpubParser(private val context: Context) {
         return EpubBook(
             title = title,
             author = author,
-            coverImageBytes = coverImageBytes,
             chapters = chapters,
             filePath = uri.toString(),
         )
@@ -251,38 +256,14 @@ class EpubParser(private val context: Context) {
         } catch (_: Exception) {}
     }
 
-    private fun findCoverImage(
-        entries: Map<String, ByteArray>,
-        manifest: Map<String, String>,
-        opfRoot: Element,
-    ): ByteArray? {
-        val metaTags = opfRoot.getElementsByTagName("meta")
-        for (i in 0 until metaTags.length) {
-            val el = metaTags.item(i) as? Element ?: continue
-            if (el.getAttribute("name") == "cover") {
-                val href = manifest[el.getAttribute("content")]
-                if (href != null) return entries.entries.firstOrNull { it.key.endsWith(href) }?.value
-            }
-        }
-        val items = opfRoot.getElementsByTagName("item")
-        for (i in 0 until items.length) {
-            val el = items.item(i) as? Element ?: continue
-            if (el.getAttribute("media-type").startsWith("image/")) {
-                val href = el.getAttribute("href")
-                return entries.entries.firstOrNull { it.key.endsWith(href) }?.value
-            }
-        }
-        return null
-    }
-
     /**
-     * Converts relative image src/href attributes in HTML to base64 data URIs
-     * so they render correctly in a WebView loaded without a base URL.
+     * Göreli görsel src/href değerlerini [EpubImages] adreslerine çevirir; base URL'siz
+     * yüklenen WebView görselleri bu adreslerden ister.
      */
-    private fun inlineImages(
+    private fun linkImages(
         bodyHtml: String,
         chapterDir: String,
-        entries: Map<String, ByteArray>,
+        images: ImageResolver,
     ): String {
         val imgRegex = Regex(
             """(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2""",
@@ -293,28 +274,20 @@ class EpubParser(private val context: Context) {
             RegexOption.IGNORE_CASE,
         )
 
-        fun toDataUriUncached(src: String): String? {
+        fun toImageUrl(src: String): String? {
             if (src.startsWith("data:") || src.startsWith("http:") || src.startsWith("https:")) return null
             val decoded = try { URLDecoder.decode(src, "UTF-8") } catch (_: Exception) { src }
             val resolved = normalizePath(if (chapterDir.isEmpty()) decoded else "$chapterDir/$decoded")
-            val bytes = entries[resolved]
-                ?: entries.entries.firstOrNull { it.key.endsWith("/${resolved.substringAfterLast('/')}") }?.value
-                ?: return null
-            val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-            return "data:${imageMimeType(resolved)};base64,$b64"
+            return images.urlFor(resolved)
         }
-
-        // Aynı görsel (ör. süsleme) birçok kez geçebilir — base64'ü bir kez üret
-        val cache = HashMap<String, String?>()
-        fun toDataUri(src: String): String? = cache.getOrPut(src) { toDataUriUncached(src) }
 
         var result = imgRegex.replace(bodyHtml) { m ->
-            val dataUri = toDataUri(m.groupValues[3]) ?: return@replace m.value
-            "${m.groupValues[1]}\"$dataUri\""
+            val url = toImageUrl(m.groupValues[3]) ?: return@replace m.value
+            "${m.groupValues[1]}\"$url\""
         }
         result = svgRegex.replace(result) { m ->
-            val dataUri = toDataUri(m.groupValues[3]) ?: return@replace m.value
-            "${m.groupValues[1]}\"$dataUri\""
+            val url = toImageUrl(m.groupValues[3]) ?: return@replace m.value
+            "${m.groupValues[1]}\"$url\""
         }
         return result
     }
@@ -330,15 +303,6 @@ class EpubParser(private val context: Context) {
             }
         }
         return result.joinToString("/")
-    }
-
-    private fun imageMimeType(path: String): String = when (path.substringAfterLast('.').lowercase()) {
-        "jpg", "jpeg" -> "image/jpeg"
-        "png" -> "image/png"
-        "gif" -> "image/gif"
-        "webp" -> "image/webp"
-        "svg" -> "image/svg+xml"
-        else -> "image/jpeg"
     }
 
     fun saveCoverImage(coverBytes: ByteArray, uri: Uri): String? = try {
@@ -368,15 +332,28 @@ class EpubParser(private val context: Context) {
             runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
         }.newDocumentBuilder().parse(stream)
 
+    /** Görsel yolunu ZIP girdisiyle eşler; tam yol yoksa dosya adına göre arar. */
+    private class ImageResolver(private val bookKey: String, entryNames: List<String>) {
+        private val names = entryNames.toHashSet()
+        private val byFileName = entryNames.asReversed().associateBy { it.substringAfterLast('/') }
+
+        fun urlFor(path: String): String? {
+            val entry = path.takeIf { it in names }
+                ?: byFileName[path.substringAfterLast('/')]
+                ?: return null
+            return EpubImages.urlFor(bookKey, entry)
+        }
+    }
+
     private companion object {
         const val CONTAINER_PATH = "META-INF/container.xml"
         /** Tek girdi sınırı — bundan büyük dosya (ör. dev bir görsel) atlanır. */
         const val MAX_ENTRY_BYTES = 25 * 1024 * 1024
-        /** Belleğe alınan toplam sınır — base64 gömme ile ~1.4x büyür. */
+        /** Belleğe alınan toplam (metin) sınırı. */
         const val MAX_TOTAL_BYTES = 150L * 1024 * 1024
         val USEFUL_EXTENSIONS = setOf(
             "opf", "ncx", "xml", "xhtml", "html", "htm",
-            "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp",
+            "svg", // spine'da bölüm olarak geçebilir
         )
     }
 }

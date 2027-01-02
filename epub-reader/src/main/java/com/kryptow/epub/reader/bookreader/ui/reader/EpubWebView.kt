@@ -6,6 +6,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -22,6 +24,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.kryptow.epub.reader.R
 import com.kryptow.epub.reader.bookreader.domain.model.Highlight
 import com.kryptow.epub.reader.bookreader.domain.model.ReadingPreferences
+import com.kryptow.epub.reader.bookreader.epub.EpubImages
 import com.kryptow.epub.reader.bookreader.ui.screen.reader.PageTurn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -277,6 +280,11 @@ fun EpubContentWebView(
                     )
                 }
                 webViewClient = object : SafeWebViewClient({ rendererGeneration++ }) {
+                    override fun shouldInterceptRequest(
+                        view: WebView,
+                        request: WebResourceRequest?,
+                    ): WebResourceResponse? = EpubImages.intercept(view.context, request)
+
                     override fun onPageFinished(view: WebView?, url: String?) {
                         view?.evaluateJavascript("window.__tapZones__=${tapZonesState.value};", null)
                         // Scroll restore

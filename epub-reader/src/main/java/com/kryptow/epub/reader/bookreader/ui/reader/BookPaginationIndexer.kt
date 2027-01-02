@@ -3,6 +3,8 @@ package com.kryptow.epub.reader.bookreader.ui.reader
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kryptow.epub.reader.bookreader.domain.model.ReadingPreferences
+import com.kryptow.epub.reader.bookreader.epub.EpubImages
 import com.kryptow.epub.reader.bookreader.epub.model.EpubChapter
 
 /**
@@ -110,6 +113,11 @@ fun BookPaginationIndexer(
                 overScrollMode = WebView.OVER_SCROLL_NEVER
                 addJavascriptInterface(bridge, "AndroidIndexer")
                 webViewClient = object : SafeWebViewClient({ rendererGeneration++ }) {
+                    override fun shouldInterceptRequest(
+                        view: WebView,
+                        request: WebResourceRequest?,
+                    ): WebResourceResponse? = EpubImages.intercept(view.context, request)
+
                     override fun onPageFinished(view: WebView?, url: String?) {
                         view?.evaluateJavascript("__measure__();", null)
                     }

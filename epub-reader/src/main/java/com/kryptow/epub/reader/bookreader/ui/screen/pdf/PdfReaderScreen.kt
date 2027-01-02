@@ -274,7 +274,9 @@ fun PdfReaderScreen(
                     Slider(
                         value = state.currentPage.toFloat(),
                         onValueChange = { viewModel.goToPage(it.toInt()) },
-                        valueRange = 0f..(state.totalPages - 1).toFloat(),
+                        // Çıkış animasyonu sırasında totalPages 0 olabilir; 0..-1 aralığı
+                        // Slider'da IllegalArgumentException fırlatır.
+                        valueRange = 0f..(state.totalPages - 1).coerceAtLeast(1).toFloat(),
                         steps = (state.totalPages - 2).coerceAtLeast(0),
                         colors = SliderDefaults.colors(
                             thumbColor = Color.White,

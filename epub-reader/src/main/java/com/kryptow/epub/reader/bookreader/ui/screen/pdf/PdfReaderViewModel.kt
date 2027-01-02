@@ -44,7 +44,12 @@ class PdfReaderViewModel(
 
     private var searchJob: Job? = null
 
+    private var openedUri: Uri? = null
+
     fun openPdf(uri: Uri, fileName: String) {
+        // Ekran döndürme gibi yeniden oluşturmalarda açık belgeyi kapatıp baştan açma
+        if (uri == openedUri && _state.value.error == null) return
+        openedUri = uri
         viewModelScope.launch {
             _state.value = PdfUiState(isLoading = true, fileName = fileName)
             val success = renderer.open(uri)
