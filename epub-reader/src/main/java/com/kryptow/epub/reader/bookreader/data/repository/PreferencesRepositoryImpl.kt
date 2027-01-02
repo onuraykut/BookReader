@@ -31,4 +31,14 @@ class PreferencesRepositoryImpl(
 
     override suspend fun setLibrarySort(order: LibrarySortOrder) =
         dataStore.setLibrarySort(order.name)
+
+    override suspend fun getTtsLanguage(bookId: Long): String? = dataStore.getTtsLanguage(bookId)
+
+    override suspend fun setTtsLanguage(bookId: Long, language: String) =
+        dataStore.setTtsLanguage(bookId, language)
+
+    override suspend fun getTtsVoice(language: String): String? = dataStore.getTtsVoice(language)
+
+    override suspend fun setTtsVoice(language: String, voiceId: String?) =
+        dataStore.setTtsVoice(language, voiceId)
 }

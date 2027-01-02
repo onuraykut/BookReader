@@ -25,10 +25,12 @@ import com.kryptow.epub.reader.bookreader.epub.EpubParser
 import com.kryptow.epub.reader.bookreader.epub.EpubTooLargeException
 import com.kryptow.epub.reader.bookreader.epub.model.EpubBook
 import com.kryptow.epub.reader.bookreader.epub.model.EpubChapter
+import com.kryptow.epub.reader.bookreader.ui.reader.TtsLanguage
 import com.kryptow.epub.reader.bookreader.ui.reader.TtsManager
 import com.kryptow.epub.reader.bookreader.ui.reader.TtsPlayState
-import kotlinx.coroutines.Job
+import com.kryptow.epub.reader.bookreader.ui.reader.TtsVoiceOption
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.channels.BufferOverflow
@@ -138,6 +140,9 @@ data class TtsUiState(
     val sleepTimer: SleepTimerOption = SleepTimerOption.OFF,
     /** Dakika bazlı zamanlayıcıda kalan saniye; aksi halde null. */
     val sleepTimerRemainingSeconds: Long? = null,
+    val voices: List<TtsVoiceOption> = emptyList(),
+    /** null = otomatik (en iyi ses) */
+    val selectedVoiceId: String? = null,
 )
 
 class ReaderViewModel(
@@ -224,7 +229,11 @@ class ReaderViewModel(
         // TtsManager akışlarını _tts StateFlow'a yansıt
         viewModelScope.launch {
             ttsManager.playState.collect { ps ->
-                _tts.value = _tts.value.copy(playState = ps)
+                // Yeni bölümde indeks 0'da kalabildiği için cümleyi burada da tazele
+                _tts.value = _tts.value.copy(
+                    playState = ps,
+                    currentSentence = ttsManager.getSentence(ttsManager.currentIndex.value),
+                )
             }
         }
         viewModelScope.launch {
@@ -238,6 +247,11 @@ class ReaderViewModel(
         viewModelScope.launch {
             ttsManager.totalSentences.collect { total ->
                 _tts.value = _tts.value.copy(totalSentences = total)
+            }
+        }
+        viewModelScope.launch {
+            ttsManager.voices.collect { voices ->
+                _tts.value = _tts.value.copy(voices = voices)
             }
         }
         // Bölüm bitince otomatik ilerle
@@ -321,6 +335,12 @@ class ReaderViewModel(
                 }
 
                 recomputeMinutesLeft()
+                launch {
+                    val saved = preferencesRepository.getTtsLanguage(bookId)
+                    applyTtsLanguage(
+                        withContext(Dispatchers.Default) { TtsLanguage.resolve(saved, epubBook) }
+                    )
+                }
                 launch { getBookmarksUseCase(bookId).collect { _bookmarks.value = it } }
                 launch { getHighlightsUseCase(bookId).collect { _highlights.value = it } }
                 // Arama ve süre tahmini için düz metni bir kez, arka planda hazırla
@@ -573,21 +593,26 @@ class ReaderViewModel(
         _tts.value = _tts.value.copy(speed = speed)
     }
 
+    /** Kullanıcının dil seçimi — bu kitap için hatırlanır. */
     fun setTtsLanguage(langCode: String) {
-        val locale = when (langCode) {
-            "tr" -> java.util.Locale("tr", "TR")
-            "de" -> java.util.Locale.GERMAN
-            "fr" -> java.util.Locale.FRENCH
-            "es" -> java.util.Locale("es", "ES")
-            "it" -> java.util.Locale.ITALIAN
-            "ru" -> java.util.Locale("ru", "RU")
-            "ar" -> java.util.Locale("ar", "SA")
-            "ja" -> java.util.Locale.JAPANESE
-            "zh" -> java.util.Locale.CHINESE
-            else -> java.util.Locale.ENGLISH
+        viewModelScope.launch {
+            preferencesRepository.setTtsLanguage(bookId, langCode)
+            applyTtsLanguage(langCode)
         }
-        ttsManager.setLocale(locale)
-        _tts.value = _tts.value.copy(language = langCode)
+    }
+
+    /** @param voiceId null = otomatik (en iyi ses). Seçim dil bazında hatırlanır. */
+    fun setTtsVoice(voiceId: String?) {
+        val language = _tts.value.language
+        _tts.value = _tts.value.copy(selectedVoiceId = voiceId)
+        ttsManager.setVoice(TtsLanguage.toLocale(language), voiceId)
+        viewModelScope.launch { preferencesRepository.setTtsVoice(language, voiceId) }
+    }
+
+    private suspend fun applyTtsLanguage(langCode: String) {
+        val voiceId = preferencesRepository.getTtsVoice(langCode)
+        _tts.value = _tts.value.copy(language = langCode, selectedVoiceId = voiceId)
+        ttsManager.setVoice(TtsLanguage.toLocale(langCode), voiceId)
     }
 
     // ─── Arama ──────────────────────────────────────────────────────────────

@@ -6,6 +6,8 @@ data class EpubBook(
     val coverImageBytes: ByteArray? = null,
     val chapters: List<EpubChapter>,
     val filePath: String,
+    /** OPF `dc:language` değeri (ör. "tr", "en-US"); yoksa null. */
+    val language: String? = null,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

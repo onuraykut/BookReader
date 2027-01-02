@@ -67,6 +67,12 @@
     <string name="tts_speed">Hız</string>
     <string name="tts_language">Dil</string>
     <string name="tts_sentence_format">%1$d / %2$d</string>
+    <string name="tts_voice">Ses</string>
+    <string name="tts_voice_auto">Otomatik (en iyi ses)</string>
+    <string name="tts_voice_format">Ses %1$d</string>
+    <string name="tts_voice_high_quality">Yüksek kalite</string>
+    <string name="tts_voice_online">Çevrimiçi</string>
+    <string name="tts_voice_settings">Ses indir / sistem ayarları</string>
 
     <!-- ─── PDF Reader ───────────────────────────────────────────────────── -->
     <string name="pdf_document">PDF Belgesi</string>

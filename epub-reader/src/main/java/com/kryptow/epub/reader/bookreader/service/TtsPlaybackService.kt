@@ -20,14 +20,17 @@ import androidx.media.session.MediaButtonReceiver
 import com.kryptow.epub.reader.R
 import com.kryptow.epub.reader.bookreader.car.TtsPlaybackState
 import com.kryptow.epub.reader.bookreader.domain.repository.BookRepository
+import com.kryptow.epub.reader.bookreader.domain.repository.PreferencesRepository
 import com.kryptow.epub.reader.bookreader.epub.EpubParser
 import com.kryptow.epub.reader.bookreader.epub.model.EpubBook
+import com.kryptow.epub.reader.bookreader.ui.reader.TtsLanguage
 import com.kryptow.epub.reader.bookreader.ui.reader.TtsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 class TtsPlaybackService : MediaBrowserServiceCompat() {
@@ -52,6 +55,7 @@ class TtsPlaybackService : MediaBrowserServiceCompat() {
 
     private val bookRepository: BookRepository by inject()
     private val epubParser: EpubParser by inject()
+    private val preferencesRepository: PreferencesRepository by inject()
 
     private lateinit var mediaSession: MediaSessionCompat
     private lateinit var ttsManager: TtsManager
@@ -186,6 +190,9 @@ class TtsPlaybackService : MediaBrowserServiceCompat() {
 
         val chapter = epub.chapters.getOrNull(chapterIndex) ?: return stopPlaybackService()
         ttsManager.setContentAsync(chapter.content)
+        val savedLanguage = preferencesRepository.getTtsLanguage(bookId)
+        val language = withContext(Dispatchers.Default) { TtsLanguage.resolve(savedLanguage, epub) }
+        ttsManager.setVoice(TtsLanguage.toLocale(language), preferencesRepository.getTtsVoice(language))
 
         val chapterTitle = chapter.title.ifBlank { getString(R.string.chapter_format, chapterIndex + 1) }
         mediaSession.setMetadata(

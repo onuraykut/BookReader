@@ -117,6 +117,9 @@ class EpubParser(private val context: Context) {
         val author = root.getElementsByTagName("dc:creator")
             .item(0)?.textContent?.trim() ?: context.getString(R.string.error_unknown_author)
 
+        val language = root.getElementsByTagName("dc:language")
+            .item(0)?.textContent?.trim()?.takeIf { it.isNotEmpty() }
+
         val manifest = buildManifest(root.getElementsByTagName("item"), opfDir)
         val spineIds = buildSpineOrder(root.getElementsByTagName("itemref"))
 
@@ -140,6 +143,7 @@ class EpubParser(private val context: Context) {
             author = author,
             chapters = chapters,
             filePath = uri.toString(),
+            language = language,
         )
     }
 

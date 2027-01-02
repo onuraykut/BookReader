@@ -549,6 +549,7 @@ fun ReaderScreen(
                 onSpeedChange = { speed -> viewModel.setTtsSpeed(speed) },
                 onLangChange = { lang -> viewModel.setTtsLanguage(lang) },
                 onSleepTimerChange = { option -> viewModel.setSleepTimer(option) },
+                onVoiceChange = { voiceId -> viewModel.setTtsVoice(voiceId) },
             )
         }
 

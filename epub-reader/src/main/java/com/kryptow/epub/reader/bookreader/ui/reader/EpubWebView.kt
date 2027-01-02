@@ -522,6 +522,8 @@ ${ttsScript()}
  */
 internal fun ttsScript(): String = """
 window.__ttsMark__ = function(text) {
+  // Çok kısa cümleler ("Evet.") bölümde tekrar eder; ilk eşleşmeye atlamamak için işareti taşıma
+  if (text && text.length < 12) return;
   var old = document.querySelector('.epub-tts');
   if (old) {
     var op = old.parentNode; if (op) {

@@ -67,6 +67,12 @@
     <string name="tts_speed">Speed</string>
     <string name="tts_language">Language</string>
     <string name="tts_sentence_format">%1$d / %2$d</string>
+    <string name="tts_voice">Voice</string>
+    <string name="tts_voice_auto">Automatic (best voice)</string>
+    <string name="tts_voice_format">Voice %1$d</string>
+    <string name="tts_voice_high_quality">High quality</string>
+    <string name="tts_voice_online">Online</string>
+    <string name="tts_voice_settings">Download voices / system settings</string>
 
     <!-- ─── PDF Reader ───────────────────────────────────────────────────── -->
     <string name="pdf_document">PDF Document</string>

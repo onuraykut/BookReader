@@ -18,6 +18,7 @@ import com.kryptow.epub.reader.bookreader.domain.model.ScrollMode
 import com.kryptow.epub.reader.bookreader.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "reading_preferences")
@@ -43,6 +44,8 @@ class UserPreferencesDataStore(private val context: Context) {
         val BRIGHTNESS = floatPreferencesKey("reader_brightness")
         val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
         val LIBRARY_SORT = stringPreferencesKey("library_sort")
+        fun ttsLanguage(bookId: Long) = stringPreferencesKey("tts_language_book_$bookId")
+        fun ttsVoice(language: String) = stringPreferencesKey("tts_voice_$language")
     }
 
     val readingPreferences: Flow<ReadingPreferences> = context.dataStore.data.map { p ->
@@ -111,6 +114,23 @@ class UserPreferencesDataStore(private val context: Context) {
             p[Keys.AUTO_NIGHT_END] = prefs.autoNightEndHour
             p[Keys.KEEP_SCREEN_ON] = prefs.keepScreenOn
             p[Keys.SCROLL_MODE] = prefs.scrollMode.name
+        }
+    }
+
+    suspend fun getTtsLanguage(bookId: Long): String? =
+        context.dataStore.data.first()[Keys.ttsLanguage(bookId)]
+
+    suspend fun setTtsLanguage(bookId: Long, language: String) {
+        context.dataStore.edit { p -> p[Keys.ttsLanguage(bookId)] = language }
+    }
+
+    suspend fun getTtsVoice(language: String): String? =
+        context.dataStore.data.first()[Keys.ttsVoice(language)]
+
+    suspend fun setTtsVoice(language: String, voiceId: String?) {
+        context.dataStore.edit { p ->
+            if (voiceId == null) p.remove(Keys.ttsVoice(language))
+            else p[Keys.ttsVoice(language)] = voiceId
         }
     }
 

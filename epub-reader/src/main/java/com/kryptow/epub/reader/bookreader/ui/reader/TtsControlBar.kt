@@ -1,5 +1,6 @@
 package com.kryptow.epub.reader.bookreader.ui.reader
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +74,7 @@ fun TtsControlBar(
     onPrev: () -> Unit,
     onSpeedChange: (Float) -> Unit,
     onLangChange: (String) -> Unit,
+    onVoiceChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
     onSleepTimerChange: (SleepTimerOption) -> Unit = {},
 ) {
@@ -123,29 +129,12 @@ fun TtsControlBar(
                 Spacer(Modifier.height(6.dp))
             }
 
-            // ─── Kontrol satırı ────────────────────────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                // Hız + uyku zamanlayıcısı
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TtsSpeedPicker(
-                        current = state.speed,
-                        accentColor = accentColor,
-                        onSelect = onSpeedChange,
-                    )
-                    TtsSleepTimerPicker(
-                        state = state,
-                        textColor = textColor,
-                        accentColor = accentColor,
-                        onSelect = onSleepTimerChange,
-                    )
-                }
-
-                // Oynatma butonları
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            // ─── Oynatma satırı ────────────────────────────────────────────
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(onClick = onPrev, modifier = Modifier.size(40.dp)) {
                         Icon(
                             Icons.Default.SkipPrevious,
@@ -178,23 +167,47 @@ fun TtsControlBar(
                         )
                     }
                 }
-
-                // Dil + Durdur
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TtsLangPicker(
-                        current = state.language,
-                        accentColor = accentColor,
-                        onSelect = onLangChange,
+                IconButton(
+                    onClick = onStop,
+                    modifier = Modifier.align(Alignment.CenterEnd).size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Default.Stop,
+                        contentDescription = stringResource(R.string.tts_stop),
+                        tint = textColor.copy(alpha = 0.55f),
+                        modifier = Modifier.size(22.dp),
                     )
-                    IconButton(onClick = onStop, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            Icons.Default.Stop,
-                            contentDescription = stringResource(R.string.tts_stop),
-                            tint = textColor.copy(alpha = 0.55f),
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
                 }
+            }
+
+            // ─── Seçenekler — dar ekranda sığması için ayrı satırda ────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TtsSpeedPicker(
+                    current = state.speed,
+                    accentColor = accentColor,
+                    onSelect = onSpeedChange,
+                )
+                TtsSleepTimerPicker(
+                    state = state,
+                    textColor = textColor,
+                    accentColor = accentColor,
+                    onSelect = onSleepTimerChange,
+                )
+                TtsLangPicker(
+                    current = state.language,
+                    accentColor = accentColor,
+                    onSelect = onLangChange,
+                )
+                TtsVoicePicker(
+                    voices = state.voices,
+                    selectedId = state.selectedVoiceId,
+                    accentColor = accentColor,
+                    onSelect = onVoiceChange,
+                )
             }
         }
     }
@@ -293,6 +306,61 @@ private fun TtsLangPicker(current: String, accentColor: Color, onSelect: (String
             }
         }
     }
+}
+
+@Composable
+private fun TtsVoicePicker(
+    voices: List<TtsVoiceOption>,
+    selectedId: String?,
+    accentColor: Color,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // Kayıtlı ses cihazdan kaldırılmışsa otomatik seçim geçerlidir
+    val activeId = selectedId?.takeIf { id -> voices.any { it.id == id } }
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.size(36.dp)) {
+            Icon(
+                Icons.Default.RecordVoiceOver,
+                contentDescription = stringResource(R.string.tts_voice),
+                tint = accentColor,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            TtsVoiceItem(stringResource(R.string.tts_voice_auto), activeId == null) {
+                onSelect(null); expanded = false
+            }
+            voices.forEachIndexed { index, voice ->
+                val label = listOfNotNull(
+                    stringResource(R.string.tts_voice_format, index + 1),
+                    if (voice.isHighQuality) stringResource(R.string.tts_voice_high_quality) else null,
+                    if (voice.requiresNetwork) stringResource(R.string.tts_voice_online) else null,
+                ).joinToString(" · ")
+                TtsVoiceItem(label, activeId == voice.id) {
+                    onSelect(voice.id); expanded = false
+                }
+            }
+            HorizontalDivider()
+            TtsVoiceItem(stringResource(R.string.tts_voice_settings), selected = false) {
+                expanded = false
+                // Bazı cihazlarda bu ayar ekranı bulunmayabilir
+                runCatching { context.startActivity(Intent("com.android.settings.TTS_SETTINGS")) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TtsVoiceItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        trailingIcon = if (selected) {
+            { Icon(Icons.Default.Check, contentDescription = null) }
+        } else null,
+        onClick = onClick,
+    )
 }
 
 private fun Float.toSpeedLabel(): String = when (this) {

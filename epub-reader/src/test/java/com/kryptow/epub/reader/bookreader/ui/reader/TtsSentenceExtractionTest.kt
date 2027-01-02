@@ -12,7 +12,7 @@ class TtsSentenceExtractionTest {
     @Test
     fun `inline base64 images are not read aloud`() {
         val html = """<p>First sentence here.</p><img src="$bigImage"/><p>Second sentence here!</p>"""
-        val sentences = TtsManager.extractSentences(html)
+        val sentences = TtsText.extractSentences(html).map { it.text }
         assertEquals(listOf("First sentence here.", "Second sentence here!"), sentences)
         assertFalse(sentences.any { it.contains("base64") })
     }

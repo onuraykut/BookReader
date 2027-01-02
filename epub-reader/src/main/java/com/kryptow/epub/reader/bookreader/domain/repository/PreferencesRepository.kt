@@ -14,4 +14,12 @@ interface PreferencesRepository {
 
     fun getLibrarySort(): Flow<LibrarySortOrder>
     suspend fun setLibrarySort(order: LibrarySortOrder)
+
+    /** Kullanıcının bu kitap için elle seçtiği okuma dili; seçmediyse null. */
+    suspend fun getTtsLanguage(bookId: Long): String?
+    suspend fun setTtsLanguage(bookId: Long, language: String)
+
+    /** Kullanıcının bu dil için seçtiği ses; null = otomatik. */
+    suspend fun getTtsVoice(language: String): String?
+    suspend fun setTtsVoice(language: String, voiceId: String?)
 }
